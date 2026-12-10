@@ -1,0 +1,3 @@
+#!/bin/sh
+# Baseline 2.5: refuse commits that put hidden characters in agent or pipeline files.
+exec python3 scripts/check_hidden_chars.py

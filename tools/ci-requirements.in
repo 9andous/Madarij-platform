@@ -1,0 +1,4 @@
+# CI security tools, pinned (baseline 2.2): regenerate with
+# uv pip compile tools/ci-requirements.in --generate-hashes --exclude-newer <today minus 7 days> -o tools/ci-requirements.txt
+semgrep==1.186.0
+zizmor==1.33.1

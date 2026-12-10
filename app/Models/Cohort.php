@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\CohortFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+#[Fillable(['name', 'hijri_year', 'application_opens_at', 'application_closes_at', 'application_cap', 'test_closes_at'])]
+class Cohort extends Model
+{
+    /** @use HasFactory<CohortFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'application_opens_at' => 'datetime',
+            'application_closes_at' => 'datetime',
+            'application_cap' => 'integer',
+            'test_closes_at' => 'datetime',
+            'is_current' => 'boolean',
+            'screening' => 'array',
+            'screening_approved_at' => 'datetime',
+            'post_measure_opened_at' => 'datetime',
+            'ceremony_at' => 'datetime',
+            'research_due_at' => 'datetime',
+        ];
+    }
+
+    public static function current(): ?self
+    {
+        return static::query()->where('is_current', true)->latest('id')->first();
+    }
+
+    /**
+     * Mark this cohort as the only current one.
+     */
+    public function makeCurrent(): void
+    {
+        static::query()->whereKeyNot($this->getKey())->update(['is_current' => false]);
+
+        $this->forceFill(['is_current' => true])->save();
+    }
+
+    /**
+     * Whether the application window is open at the given moment. The cap is
+     * checked separately against submitted applications (rule ق-05).
+     */
+    public function isApplicationWindowOpen(?Carbon $at = null): bool
+    {
+        $at ??= now();
+
+        return $this->application_opens_at !== null
+            && $this->application_closes_at !== null
+            && $at->greaterThanOrEqualTo($this->application_opens_at)
+            && $at->lessThan($this->application_closes_at);
+    }
+
+    public function isScreeningApproved(): bool
+    {
+        return $this->screening_approved_at !== null;
+    }
+
+    /**
+     * The pass test is open after submission until test_closes_at, when set.
+     */
+    public function isTestOpen(): bool
+    {
+        // No new attempts once the results are approved (review of 7 Dec 2026).
+        return ! $this->isScreeningApproved() && ($this->test_closes_at === null || now()->lessThan($this->test_closes_at));
+    }
+}

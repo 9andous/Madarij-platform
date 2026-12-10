@@ -1,0 +1,14 @@
+[Unit]
+Description=Madarij queue worker (emails)
+After=network.target postgresql.service
+
+[Service]
+User=madarij
+Group=madarij
+WorkingDirectory=/srv/madarij/current
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
