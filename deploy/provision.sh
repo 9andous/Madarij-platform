@@ -58,6 +58,8 @@ rm /tmp/composer-setup.php
 
 # Application user and folders: releases, shared storage, env file 600.
 id "$APP_USER" >/dev/null 2>&1 || adduser --system --group --home "$APP_DIR" --shell /bin/bash "$APP_USER"
+# Ubuntu 24.04 creates the home folder 750; nginx must pass through it to reach public/.
+chmod 711 "$APP_DIR"
 install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"/{releases,shared,shared/storage,backups,logs}
 install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"/shared/storage/{app/private,framework/cache,framework/sessions,framework/views,logs}
 touch "$APP_DIR/shared/.env" && chown "$APP_USER:$APP_USER" "$APP_DIR/shared/.env" && chmod 600 "$APP_DIR/shared/.env"
