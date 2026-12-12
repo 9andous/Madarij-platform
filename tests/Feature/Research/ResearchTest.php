@@ -88,11 +88,51 @@ class ResearchTest extends TestCase
         $researches = collect(range(1, 12))->map(fn () => $this->research($this->trainee()));
         $committee = User::factory()->committee()->create();
 
+        $this->actingAs($committee)->post('/research-admin/pick', ['ids' => $researches->take(10)->pluck('id')->all()])->assertSessionHasErrors('ids');
+        $this->actingAs($committee)->get('/research-admin')->assertOk()->assertDontSee('اعتماد البحوث العشرة');
+        $this->cohort->forceFill(['research_due_at' => now()->subMinute()])->save();
+        $this->actingAs($committee)->get('/research-admin')->assertOk()->assertSee('اعتماد البحوث العشرة');
+
         $this->actingAs($committee)->post('/research-admin/pick', ['ids' => $researches->take(9)->pluck('id')->all()])->assertSessionHasErrors('ids');
         $this->actingAs($committee)->post('/research-admin/pick', ['ids' => $researches->take(10)->pluck('id')->all()])->assertSessionHasNoErrors();
 
         $this->assertSame(10, Research::query()->where('status', 'top10')->count());
         Mail::assertQueuedCount(12);
+    }
+
+    public function test_a_withdrawn_trainee_cannot_be_picked_or_win(): void
+    {
+        $this->cohort->forceFill(['research_due_at' => now()->subMinute()])->save();
+        $researches = collect(range(1, 10))->map(fn () => $this->research($this->trainee()));
+        $application = Application::query()->where('user_id', $researches[0]->user_id)->sole();
+        $application->forceFill(['selection' => Application::SELECTION_WITHDRAWN])->save();
+
+        $this->actingAs(User::factory()->committee()->create())->post('/research-admin/pick', ['ids' => $researches->pluck('id')->all()])->assertSessionHasErrors('ids');
+
+        Research::query()->update(['status' => 'nominated']);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->post('/research-admin/winners', ['ids' => $researches->take(3)->pluck('id')->all()])->assertSessionHasErrors('winners');
+        $this->assertSame(0, Research::query()->where('status', 'winner')->count());
+    }
+
+    public function test_a_supervisor_decision_on_stale_data_is_refused(): void
+    {
+        $supervisor = User::factory()->create(['role' => 'supervisor']);
+        $research = $this->research($this->trainee(), 'top10');
+        $research->forceFill(['supervisor_id' => $supervisor->id])->save();
+
+        // The other request approves right after this one has loaded the research.
+        $raced = false;
+        Research::retrieved(function (Research $r) use (&$raced) {
+            if (! $raced) {
+                $raced = true;
+                Research::query()->toBase()->where('id', $r->id)->update(['status' => 'under_review']);
+            }
+        });
+        $this->actingAs($supervisor)->post("/supervision/{$research->id}/decision", ['decision' => 'returned'])->assertStatus(409);
+
+        $this->assertTrue($raced);
+        $this->assertNull($research->latestVersion()->decision);
     }
 
     public function test_a_trainee_outside_the_ten_sees_no_supervision(): void
@@ -169,6 +209,7 @@ class ResearchTest extends TestCase
     {
         $all = collect(range(1, 10))->map(fn () => $this->research($this->trainee()));
         $ids = array_merge($all->take(9)->pluck('id')->all(), [$all[0]->id]);
+        $this->cohort->forceFill(['research_due_at' => now()->subMinute()])->save();
 
         $this->actingAs(User::factory()->committee()->create())->post('/research-admin/pick', ['ids' => $ids])->assertSessionHasErrors('ids');
         $this->assertSame(0, Research::query()->where('status', 'top10')->count());

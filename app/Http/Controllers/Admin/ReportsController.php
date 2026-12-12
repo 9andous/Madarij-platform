@@ -106,7 +106,7 @@ class ReportsController extends Controller
             'submitted' => (clone $apps)->where('status', Application::STATUS_SUBMITTED)->count(),
             'unmet' => (clone $apps)->where('status', Application::STATUS_SUBMITTED)->where('meets_requirements', false)->count(),
             'tested' => (clone $attempts)->count(),
-            'passed' => (clone $attempts)->where('score', '>=', (int) config('madarij.screening.pass_mark'))->count(),
+            'passed' => (clone $attempts)->where('score', '>=', (int) Screening::settings($cohort)['pass_mark'])->count(),
             'trainees' => $trainees->count(),
             'certificates' => $certificates,
             'research' => (clone $research)->count(),

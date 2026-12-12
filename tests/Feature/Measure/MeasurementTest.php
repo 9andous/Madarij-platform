@@ -93,6 +93,40 @@ class MeasurementTest extends TestCase
         }
     }
 
+    public function test_pre_closes_when_post_opens_but_a_sent_one_stays_readable(): void
+    {
+        $sent = $this->trainee();
+        $late = $this->trainee();
+        $this->actingAs($sent)->post('/measure/pre', ['ratings' => $this->all(2)]);
+        $this->cohort->forceFill(['post_measure_opened_at' => now()])->save();
+
+        $this->actingAs($sent)->get('/measure/pre')->assertOk();
+        $this->actingAs($late)->get('/measure/pre')->assertForbidden();
+        $this->actingAs($late)->post('/measure/pre', ['ratings' => $this->all(1)])->assertForbidden();
+        $this->actingAs($late)->postJson('/measure/pre/autosave', ['ratings' => ['1' => 1]])->assertForbidden();
+        $this->actingAs($late)->get('/journey')->assertOk()->assertDontSee('أكملي القياس القبلي');
+        $this->assertSame(1, Measurement::query()->count());
+    }
+
+    public function test_an_autosave_in_flight_cannot_overwrite_a_sent_form(): void
+    {
+        $user = $this->trainee();
+        $this->actingAs($user)->postJson('/measure/pre/autosave', ['ratings' => $this->all(2)])->assertOk();
+
+        // The form is sent right after the autosave has loaded the draft.
+        $raced = false;
+        Measurement::retrieved(function (Measurement $m) use (&$raced) {
+            if (! $raced) {
+                $raced = true;
+                Measurement::query()->toBase()->where('id', $m->id)->update(['submitted_at' => now()]);
+            }
+        });
+        $this->actingAs($user)->postJson('/measure/pre/autosave', ['ratings' => ['1' => 5]])->assertStatus(409);
+
+        $this->assertTrue($raced);
+        $this->assertSame(2, Measurement::query()->sole()->ratings['1']);
+    }
+
     public function test_averages_and_difference_for_those_who_completed_both(): void
     {
         foreach ([[2, 4], [3, 4], [4, 5]] as [$pre, $post]) {

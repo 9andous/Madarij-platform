@@ -61,15 +61,13 @@ class ScreeningController extends Controller
     public function exclude(Request $request, Application $application): RedirectResponse
     {
         $this->ensureInCohort($application);
-        $this->ensureNotApproved();
-
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500']]);
 
-        $application->forceFill([
+        $this->changeBeforeApproval($application, [
             'excluded_at' => now(),
             'excluded_by' => $request->user()->id,
             'exclusion_reason' => $data['reason'],
-        ])->save();
+        ]);
 
         Audit::record('application.excluded', $application);
 
@@ -79,9 +77,8 @@ class ScreeningController extends Controller
     public function restore(Application $application): RedirectResponse
     {
         $this->ensureInCohort($application);
-        $this->ensureNotApproved();
 
-        $application->forceFill(['excluded_at' => null, 'excluded_by' => null, 'exclusion_reason' => null])->save();
+        $this->changeBeforeApproval($application, ['excluded_at' => null, 'excluded_by' => null, 'exclusion_reason' => null]);
 
         Audit::record('application.exclusion_removed', $application);
 
@@ -174,10 +171,21 @@ class ScreeningController extends Controller
         );
     }
 
-    private function ensureNotApproved(): void
+    /**
+     * Takes the same cohort lock as approve(), so neither can slip into the other.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function changeBeforeApproval(Application $application, array $values): void
     {
-        if ($this->cohort()->isScreeningApproved()) {
-            throw ValidationException::withMessages(['reason' => 'اعتُمدت القائمة، فلا يتغير الفرز.']);
-        }
+        DB::transaction(function () use ($application, $values) {
+            $cohort = Cohort::query()->whereKey($application->cohort_id)->lockForUpdate()->firstOrFail();
+
+            if ($cohort->isScreeningApproved()) {
+                throw ValidationException::withMessages(['reason' => 'اعتُمدت القائمة، فلا يتغير الفرز.']);
+            }
+
+            $application->forceFill($values)->save();
+        });
     }
 }

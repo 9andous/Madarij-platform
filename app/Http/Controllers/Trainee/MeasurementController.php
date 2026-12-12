@@ -9,12 +9,14 @@ use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
  * The trainee's pre and post self-assessment. Pre opens with the approval of
  * the trainee list; post when the administration opens it. Each rating is
- * saved as chosen; sending needs all twelve; no change after sending.
+ * saved as chosen; sending needs all twelve; no change after sending. Pre
+ * closes when post opens, so the baseline cannot be filled in afterwards.
  */
 class MeasurementController extends Controller
 {
@@ -33,9 +35,12 @@ class MeasurementController extends Controller
     public function autosave(Request $request, string $kind): JsonResponse
     {
         $measurement = $this->measurement($request, $kind);
-        abort_if($measurement->isSubmitted(), 409);
 
-        $measurement->forceFill(['ratings' => $this->ratings($request, $measurement)])->save();
+        DB::transaction(function () use ($request, $measurement) {
+            $locked = $this->lock($measurement);
+            abort_if($locked->isSubmitted(), 409);
+            $locked->forceFill(['ratings' => $this->ratings($request, $locked)])->save();
+        });
 
         return response()->json(['saved' => true]);
     }
@@ -44,21 +49,33 @@ class MeasurementController extends Controller
     {
         $measurement = $this->measurement($request, $kind);
 
-        if ($measurement->isSubmitted()) {
-            return redirect()->route('measure.show', $kind);
-        }
+        return DB::transaction(function () use ($request, $kind, $measurement) {
+            $measurement = $this->lock($measurement);
 
-        $measurement->forceFill(['ratings' => $this->ratings($request, $measurement)])->save();
+            if ($measurement->isSubmitted()) {
+                return redirect()->route('measure.show', $kind);
+            }
 
-        if (($missing = $measurement->firstMissing()) !== null) {
-            return redirect()->to(route('measure.show', $kind).'#skill-'.$missing)
-                ->withErrors(['skill_'.$missing => 'قدّري هذه المهارة قبل الإرسال.']);
-        }
+            $measurement->forceFill(['ratings' => $this->ratings($request, $measurement)])->save();
 
-        $measurement->forceFill(['submitted_at' => now()])->save();
-        Audit::record('measurement.submitted', $measurement, ['kind' => $kind]);
+            if (($missing = $measurement->firstMissing()) !== null) {
+                return redirect()->to(route('measure.show', $kind).'#skill-'.$missing)
+                    ->withErrors(['skill_'.$missing => 'قدّري هذه المهارة قبل الإرسال.']);
+            }
 
-        return redirect()->route('measure.show', $kind)->with('status', 'أُرسل القياس. شكراً لكِ.');
+            $measurement->forceFill(['submitted_at' => now()])->save();
+            Audit::record('measurement.submitted', $measurement, ['kind' => $kind]);
+
+            return redirect()->route('measure.show', $kind)->with('status', 'أُرسل القياس. شكراً لكِ.');
+        });
+    }
+
+    /**
+     * A fresh copy under a row lock, so a late autosave cannot overwrite a sent form.
+     */
+    private function lock(Measurement $measurement): Measurement
+    {
+        return Measurement::query()->whereKey($measurement->id)->lockForUpdate()->firstOrFail();
     }
 
     private function measurement(Request $request, string $kind): Measurement
@@ -71,6 +88,7 @@ class MeasurementController extends Controller
         abort_if($kind === 'post' && $cohort->post_measure_opened_at === null, 403);
 
         $measurement = Measurement::query()->where(['cohort_id' => $cohort->id, 'user_id' => $user->id, 'kind' => $kind])->first();
+        abort_if($kind === 'pre' && $cohort->post_measure_opened_at !== null && ! $measurement?->isSubmitted(), 403);
 
         if ($measurement === null) {
             $measurement = new Measurement;

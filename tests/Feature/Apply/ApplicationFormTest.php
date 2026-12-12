@@ -195,6 +195,12 @@ class ApplicationFormTest extends TestCase
 
         $late = User::factory()->create();
         $this->actingAs($late)->get('/apply')->assertOk()->assertSee('اكتمل عدد المتقدمات');
+
+        // An excluded application frees its place, and its reference is not reused.
+        Application::query()->sole()->forceFill(['excluded_at' => now()])->save();
+        $this->startDraft($late);
+        $this->post('/apply/form', $this->validAnswers(['national_id' => '1098765432']))->assertRedirect('/status')->assertSessionHasNoErrors();
+        $this->assertSame(2, Application::query()->distinct()->count('reference'));
     }
 
     public function test_submission_is_refused_after_the_window_closes(): void

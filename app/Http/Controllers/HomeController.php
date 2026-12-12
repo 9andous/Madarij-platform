@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Application;
 use App\Models\Cohort;
 use Illuminate\View\View;
 
@@ -18,14 +17,9 @@ class HomeController extends Controller
         $state = 'unscheduled';
 
         if ($cohort?->application_opens_at !== null) {
-            $submitted = Application::query()
-                ->where('cohort_id', $cohort->id)
-                ->where('status', Application::STATUS_SUBMITTED)
-                ->count();
-
             $state = match (true) {
                 $cohort->application_opens_at->isFuture() => 'upcoming',
-                $cohort->isApplicationWindowOpen() && $submitted < $cohort->application_cap => 'open',
+                $cohort->isApplicationWindowOpen() && ! $cohort->isApplicationCapReached() => 'open',
                 default => 'closed',
             };
         }

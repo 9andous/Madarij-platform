@@ -41,6 +41,7 @@ class ResearchAdminController extends Controller
             'names' => Application::query()->where('cohort_id', $cohort->id)->pluck('full_name', 'user_id'),
             'supervisors' => User::query()->where('role', Role::Supervisor->value)->where('is_active', true)->orderBy('name')->get(),
             'reviewers' => User::query()->where('role', Role::Reviewer->value)->where('is_active', true)->orderBy('name')->get(),
+            'trainees' => $this->traineeIds($cohort),
             'tz' => self::TZ,
         ]);
     }
@@ -62,6 +63,9 @@ class ResearchAdminController extends Controller
     public function pickTen(Request $request): RedirectResponse
     {
         $cohort = $this->cohort();
+        if (! $cohort->isResearchClosed()) {
+            throw ValidationException::withMessages(['ids' => 'تُختار البحوث العشرة بعد انتهاء موعد رفع البحث.']);
+        }
         $top = (int) config('madarij.research.top');
         $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
 
@@ -74,8 +78,8 @@ class ResearchAdminController extends Controller
             if ($all->contains(fn (Research $r) => $r->status !== 'submitted')) {
                 throw ValidationException::withMessages(['ids' => 'اختيرت البحوث العشرة من قبل.']);
             }
-            if ($all->whereIn('id', $ids)->count() !== $top) {
-                throw ValidationException::withMessages(['ids' => "اختاري {$top} بحوث بالضبط من بحوث هذه الدفعة."]);
+            if ($all->whereIn('id', $ids)->whereIn('user_id', $this->traineeIds($cohort))->count() !== $top) {
+                throw ValidationException::withMessages(['ids' => "اختاري {$top} بحوث بالضبط من بحوث متدربات هذه الدفعة غير المنسحبات."]);
             }
             Research::query()->where('cohort_id', $cohort->id)->whereIn('id', $ids)->update(['status' => 'top10', 'selected_at' => now()]);
         });
@@ -145,7 +149,7 @@ class ResearchAdminController extends Controller
 
         DB::transaction(function () use ($cohort, $ids, $count) {
             $all = Research::query()->where('cohort_id', $cohort->id)->lockForUpdate()->get();
-            if (count($ids) !== $count || $all->whereIn('id', $ids)->where('status', 'nominated')->count() !== $count) {
+            if (count($ids) !== $count || $all->whereIn('id', $ids)->whereIn('user_id', $this->traineeIds($cohort))->where('status', 'nominated')->count() !== $count) {
                 throw ValidationException::withMessages(['winners' => "اختاري {$count} فائزات من البحوث المرشحة للنشر."]);
             }
             if ($all->contains('status', 'winner')) {
@@ -171,6 +175,16 @@ class ResearchAdminController extends Controller
     private function cohort(): Cohort
     {
         return Cohort::current() ?? abort(404);
+    }
+
+    /**
+     * Users still in the programme: a withdrawn trainee is not selectable.
+     *
+     * @return list<int>
+     */
+    private function traineeIds(Cohort $cohort): array
+    {
+        return Application::query()->where('cohort_id', $cohort->id)->where('selection', Application::SELECTION_TRAINEE)->pluck('user_id')->all();
     }
 
     private function ensureInCohort(Research $research): void

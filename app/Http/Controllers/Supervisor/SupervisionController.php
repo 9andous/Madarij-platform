@@ -14,6 +14,7 @@ use App\Support\Research\Files;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -72,16 +73,23 @@ class SupervisionController extends Controller
     public function decide(Request $request, Research $research): RedirectResponse
     {
         $this->ensureAssigned($request, $research);
-        abort_unless($research->status === 'top10', 409);
         $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'returned'])]]);
-        $version = $research->latestVersion() ?? abort(409);
-        abort_if($version->decision !== null, 409);
 
-        $version->forceFill(['decision' => $data['decision'], 'decided_at' => now()])->save();
+        // Checked again under the row lock, so two decisions sent together cannot both pass.
+        DB::transaction(function () use ($research, $data) {
+            $locked = Research::query()->whereKey($research->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'top10', 409);
+            $version = $locked->latestVersion() ?? abort(409);
+            abort_if($version->decision !== null, 409);
+
+            $version->forceFill(['decision' => $data['decision'], 'decided_at' => now()])->save();
+            if ($data['decision'] === 'approved') {
+                $locked->forceFill(['status' => 'under_review'])->save();
+            }
+        });
         Audit::record('research.version_decided', $research, ['decision' => $data['decision']]);
 
         if ($data['decision'] === 'approved') {
-            $research->forceFill(['status' => 'under_review'])->save();
             $this->tellResearcher($research, 'اعتمد المشرف نسخة بحثكِ ورفعها للتحكيم.');
             $reviewers = User::query()->whereIn('id', $research->reviews()->pluck('reviewer_id'))->get();
             foreach ($reviewers as $reviewer) {

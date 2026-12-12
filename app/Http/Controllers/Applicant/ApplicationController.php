@@ -156,15 +156,16 @@ class ApplicationController extends Controller
                 throw ValidationException::withMessages(['action' => 'أُرسل طلبكِ من قبل.']);
             }
 
+            // Rule ق-01: closed after the week or at the cap, whichever comes first.
+            if (! $cohort->isApplicationWindowOpen() || $cohort->isApplicationCapReached()) {
+                throw ValidationException::withMessages(['action' => 'انتهى التقديم، ولم يُرسل الطلب. بقيت مسودتكِ محفوظة.']);
+            }
+
+            // References count every submission, excluded ones too, so none repeats.
             $submitted = Application::query()
                 ->where('cohort_id', $cohort->id)
                 ->where('status', Application::STATUS_SUBMITTED)
                 ->count();
-
-            // Rule ق-01: closed after the week or at the cap, whichever comes first.
-            if (! $cohort->isApplicationWindowOpen() || $submitted >= $cohort->application_cap) {
-                throw ValidationException::withMessages(['action' => 'انتهى التقديم، ولم يُرسل الطلب. بقيت مسودتكِ محفوظة.']);
-            }
 
             $application->forceFill([
                 'status' => Application::STATUS_SUBMITTED,
@@ -353,12 +354,7 @@ class ApplicationController extends Controller
             return 'انتهت مدة التقديم لهذه الدفعة.';
         }
 
-        $submitted = Application::query()
-            ->where('cohort_id', $cohort->id)
-            ->where('status', Application::STATUS_SUBMITTED)
-            ->count();
-
-        return $submitted >= $cohort->application_cap
+        return $cohort->isApplicationCapReached()
             ? 'اكتمل عدد المتقدمات لهذه الدفعة، وأُغلق التقديم.'
             : null;
     }

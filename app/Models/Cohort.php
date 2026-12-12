@@ -59,9 +59,26 @@ class Cohort extends Model
             && $at->lessThan($this->application_closes_at);
     }
 
+    /**
+     * Excluded applications free their place, so fake ones cannot hold the cap.
+     */
+    public function isApplicationCapReached(): bool
+    {
+        return Application::query()
+            ->where('cohort_id', $this->id)
+            ->where('status', Application::STATUS_SUBMITTED)
+            ->whereNull('excluded_at')
+            ->count() >= $this->application_cap;
+    }
+
     public function isScreeningApproved(): bool
     {
         return $this->screening_approved_at !== null;
+    }
+
+    public function isResearchClosed(): bool
+    {
+        return $this->research_due_at !== null && $this->research_due_at->isPast();
     }
 
     /**
