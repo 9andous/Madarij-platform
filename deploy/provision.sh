@@ -87,6 +87,7 @@ SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 LOG_CHANNEL=daily
+LOG_LEVEL=warning
 MAIL_MAILER=smtp
 MAIL_HOST=
 MAIL_PORT=587
@@ -104,7 +105,7 @@ a2dissite -q 000-default
 a2ensite -q madarij
 # PHP allows 2 MB uploads by default; the app accepts research files up to 20 MB
 # and training material up to 50 MB.
-printf 'upload_max_filesize = 50M\npost_max_size = 60M\n' > /etc/php/8.5/fpm/conf.d/99-madarij.ini
+printf 'upload_max_filesize = 50M\npost_max_size = 60M\nexpose_php = Off\n' > /etc/php/8.5/fpm/conf.d/99-madarij.ini
 sed -i 's/^user = .*/user = madarij/; s/^group = .*/group = madarij/' /etc/php/8.5/fpm/pool.d/www.conf
 install -m 644 "$(dirname "$0")/madarij-queue.service" /etc/systemd/system/madarij-queue.service
 install -m 644 "$(dirname "$0")/madarij-mysqlrouter.service" /etc/systemd/system/madarij-mysqlrouter.service

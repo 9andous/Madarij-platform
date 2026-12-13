@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\Auth\Turnstile;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -23,12 +22,10 @@ class SecurityHeaders
 
         $self = "'self'";
         $hot = $this->hotOrigin();
-        // Cloudflare Turnstile, only when it is configured (Safwan's decision, 7 Dec 2026).
-        $challenge = Turnstile::enabled() ? 'https://challenges.cloudflare.com' : '';
 
         $policy = [
             'default-src' => $self,
-            'script-src' => trim("{$self} 'nonce-{$nonce}' {$hot} {$challenge}"),
+            'script-src' => trim("{$self} 'nonce-{$nonce}' {$hot}"),
             'style-src' => trim("{$self} 'nonce-{$nonce}' {$hot}"),
             'img-src' => "{$self} data:",
             'font-src' => trim("{$self} {$hot}"),
@@ -38,7 +35,7 @@ class SecurityHeaders
             'base-uri' => $self,
             'form-action' => $self,
             'frame-ancestors' => "'none'",
-            'frame-src' => $challenge === '' ? "'none'" : $challenge,
+            'frame-src' => "'none'",
         ];
 
         $csp = collect($policy)->map(fn (string $value, string $key) => "{$key} {$value}")->implode('; ');

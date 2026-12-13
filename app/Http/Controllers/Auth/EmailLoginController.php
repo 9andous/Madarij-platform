@@ -7,7 +7,6 @@ use App\Mail\TeamSignInAlertMail;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\Auth\LoginCodes;
-use App\Support\Auth\Turnstile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,11 +33,6 @@ class EmailLoginController extends Controller
         $data = $request->validate([
             'email' => ['required', 'string', 'email:rfc', 'max:190'],
         ], [], ['email' => 'البريد الإلكتروني']);
-
-        $token = $request->input('cf-turnstile-response');
-        if (! Turnstile::passes(is_string($token) ? $token : null, $request->ip())) {
-            return back()->withInput()->withErrors(['email' => 'تعذّر التحقق من أنكِ لستِ برنامجاً آلياً. أعيدي المحاولة.']);
-        }
 
         $email = strtolower(trim($data['email']));
         $network = self::network((string) $request->ip());
@@ -107,7 +101,7 @@ class EmailLoginController extends Controller
             'code' => ['required', 'string', 'max:10'],
         ], [], ['code' => 'رمز الدخول']);
 
-        $ipKey = 'login-verify-ip:'.$request->ip();
+        $ipKey = 'login-verify-ip:'.self::network((string) $request->ip());
 
         if (RateLimiter::tooManyAttempts($ipKey, 30)) {
             Audit::record('auth.verify_blocked');
