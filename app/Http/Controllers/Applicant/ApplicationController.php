@@ -40,7 +40,7 @@ class ApplicationController extends Controller
             return view('apply.closed', ['reason' => $reason]);
         }
 
-        if ($application !== null) {
+        if ($application?->pledge_data) {
             return redirect()->route('apply.form');
         }
 
@@ -51,7 +51,8 @@ class ApplicationController extends Controller
     {
         $data = $request->validate([
             'nationality' => ['required', Rule::in(['saudi', 'other'])],
-        ], [], ['nationality' => 'الجنسية']);
+            'pledge_data' => ['accepted_if:nationality,saudi'],
+        ], ['pledge_data.accepted_if' => 'وافقي على سياسة الخصوصية وشروط الاستخدام للمتابعة.'], ['nationality' => 'الجنسية']);
 
         if ($data['nationality'] === 'other') {
             // Rule ق-02 and scenario 1: an apology, and no application is created.
@@ -65,7 +66,8 @@ class ApplicationController extends Controller
         }
 
         $application = $this->currentApplication($request) ?? new Application;
-        $application->forceFill(['cohort_id' => $cohort->id, 'user_id' => $request->user()->id])->save();
+        $application->forceFill(['cohort_id' => $cohort->id, 'user_id' => $request->user()->id, 'pledge_data' => true])->save();
+        Audit::record('application.privacy_accepted', $application);
 
         return redirect()->route('apply.form');
     }
@@ -80,6 +82,11 @@ class ApplicationController extends Controller
 
         if (! $application->isDraft()) {
             return redirect()->route('status');
+        }
+
+        // Also sends drafts from before this step back to accept the policy.
+        if (! $application->pledge_data) {
+            return redirect()->route('apply');
         }
 
         return view('apply.form', [
@@ -274,7 +281,6 @@ class ApplicationController extends Controller
             'pledge_attendance' => $submitting ? ['accepted'] : ['nullable', 'boolean'],
             'pledge_commitment' => $submitting ? ['accepted'] : ['nullable', 'boolean'],
             'pledge_conduct' => $submitting ? ['accepted'] : ['nullable', 'boolean'],
-            'pledge_data' => $submitting ? ['accepted'] : ['nullable', 'boolean'],
             'qualification_file' => [$submitting && ! $application->qualification_file ? 'required' : 'nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png', $noActivePdf],
             'cv_file' => [$submitting && ! $application->cv_file ? 'required' : 'nullable', 'file', 'max:5120', 'mimes:pdf', $noActivePdf],
         ];
@@ -330,7 +336,7 @@ class ApplicationController extends Controller
     {
         $application = $this->currentApplication($request);
 
-        abort_if($application === null || ! $application->isDraft(), 403);
+        abort_if($application === null || ! $application->isDraft() || ! $application->pledge_data, 403);
 
         return $application;
     }
