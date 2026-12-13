@@ -6,6 +6,7 @@ use App\Mail\LoginCodeMail;
 use App\Mail\TeamSignInAlertMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -92,5 +93,19 @@ class TeamEmailOnlyTest extends TestCase
         }
         $this->travel(29)->minutes();
         $this->get('/dashboard')->assertRedirect(route('login'));
+    }
+
+    public function test_turnstile_is_required_once_configured(): void
+    {
+        Mail::fake();
+        config(['madarij.turnstile.site_key' => 'site', 'madarij.turnstile.secret' => 'secret']);
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true])]);
+
+        $this->get('/login')->assertSee('cf-turnstile', false);
+        $this->post('/login', ['email' => 'a@example.test'])->assertSessionHasErrors('email');
+        Mail::assertNothingSent();
+
+        $this->post('/login', ['email' => 'a@example.test', 'cf-turnstile-response' => 'token'])->assertRedirect(route('login.verify'));
+        Mail::assertSentCount(1);
     }
 }

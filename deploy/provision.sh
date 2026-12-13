@@ -95,6 +95,9 @@ MAIL_FROM_ADDRESS=no-reply@${DOMAIN}
 MAIL_FROM_NAME=مدارج
 MAIL_USERNAME=
 MAIL_PASSWORD=
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET=
+MADARIJ_TEAM_TWO_FACTOR=false
 ENV
 
 # PHP-FPM pool, Apache site, router, queue worker and scheduler.

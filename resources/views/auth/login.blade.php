@@ -18,6 +18,10 @@
                     <p id="email-error" class="mt-2 text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>
+            @if (\App\Support\Auth\Turnstile::enabled())
+                <div class="cf-turnstile" data-sitekey="{{ config('madarij.turnstile.site_key') }}" data-language="ar"></div>
+                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" async defer></script>
+            @endif
             <button type="submit" class="min-h-12 w-full rounded-xl bg-brand font-semibold text-white hover:bg-brand-2">أرسلي رمز الدخول</button>
         </form>
     </section>

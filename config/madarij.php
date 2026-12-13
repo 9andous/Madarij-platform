@@ -22,6 +22,13 @@ return [
     'privacy_approved' => false,
 
     // Email sign-in codes (security plan 4.1).
+    // Cloudflare Turnstile on the sign-in form (Safwan chose it, 7 Dec 2026).
+    // Off until both keys are set in the environment.
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET'),
+    ],
+
     'auth' => [
         'code_ttl_minutes' => 10,
         'max_attempts' => 5,
