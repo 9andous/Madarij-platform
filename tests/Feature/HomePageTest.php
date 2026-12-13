@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Cohort;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -116,5 +117,11 @@ class HomePageTest extends TestCase
             $response->assertHeader('Cross-Origin-Resource-Policy', 'same-origin');
             $response->assertHeader('X-XSS-Protection', '0');
         }
+    }
+
+    public function test_header_offers_sign_out_only_when_signed_in(): void
+    {
+        $this->get('/login')->assertSee(route('home').'#about')->assertSee('سجّلي الآن')->assertDontSee('خروج');
+        $this->actingAs(User::factory()->create())->get('/')->assertSee('خروج')->assertDontSee('سجّلي الآن');
     }
 }

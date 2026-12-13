@@ -3,7 +3,7 @@
 @section('content')
     @php
         $m = config('madarij');
-        $applyUrl = Route::has('apply') ? route('apply') : route('home').'#conditions';
+        $applyUrl = route('apply');
     @endphp
 
     {{-- Hero --}}

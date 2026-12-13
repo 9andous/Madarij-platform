@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time hardening and setup of a fresh Ubuntu 26.04 server for Madarij.
 # Reviewed in the repository before it runs (security baseline 2.5). Run as
-# root once, after the SSH key login works:  bash provision.sh madarij-research.com
+# root once, after the SSH key login works:  bash provision.sh <domain>
 # The MySQL 8.4 InnoDB Cluster is separate; docs/deploy.md connects to it.
 set -euo pipefail
 
@@ -67,12 +67,15 @@ touch "$APP_DIR/shared/.env" && chown "$APP_USER:$APP_USER" "$APP_DIR/shared/.en
 # The database is reached through MySQL Router on this server: port 6446 always
 # leads to the cluster's primary. The owner types DB_PASSWORD.
 id mysqlrouter >/dev/null 2>&1 || adduser --system --group --no-create-home --home /nonexistent mysqlrouter
+# Releases come from the repository this script was cloned from.
+REPO="$(git -C "$(dirname "$0")" -c safe.directory='*' remote get-url origin || true)"
 cat > "$APP_DIR/shared/.env" <<ENV
 APP_NAME=مدارج
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://${DOMAIN}
 APP_KEY=
+DEPLOY_REPO=${REPO}
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=6446
@@ -85,7 +88,7 @@ CACHE_STORE=database
 QUEUE_CONNECTION=database
 LOG_CHANNEL=daily
 MAIL_MAILER=smtp
-MAIL_HOST=smtp-relay.brevo.com
+MAIL_HOST=
 MAIL_PORT=587
 MAIL_FROM_ADDRESS=no-reply@${DOMAIN}
 MAIL_FROM_NAME=مدارج
@@ -119,4 +122,4 @@ systemctl restart php8.5-fpm
 apache2ctl configtest
 systemctl restart apache2
 
-echo "Provisioned. Next (docs/deploy.md): connect MySQL Router, certbot --apache -d ${DOMAIN}, database and mail passwords in .env, then deploy.sh."
+echo "Provisioned. Next (docs/deploy.md): connect MySQL Router, certbot --apache -d ${DOMAIN}, database password and mail settings in .env, then deploy.sh."

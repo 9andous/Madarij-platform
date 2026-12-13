@@ -23,12 +23,15 @@ sudo apt install -y git curl unzip ca-certificates bubblewrap socat python3-venv
 ## 3. المستودع (داخل لينكس لا في /mnt/c)
 ```bash
 mkdir -p ~/code && cd ~/code
-git clone https://github.com/SAFWANALASMAR/madarij-platform.git
+git clone <رابط المستودع> madarij-platform
 cd madarij-platform
 git config core.hooksPath .githooks   # فحص المحارف الخفية قبل كل حفظ
 composer install
 npm ci
 cp .env.example .env && php artisan key:generate
+# بعد إنشاء القاعدة وكتابة DB_PASSWORD في .env:
+php artisan migrate --seed             # بيانات وهمية: دفعة مفتوحة، وأسئلة، وحسابات admin@example.test وغيرها
+npm run build && php artisan serve     # الرموز في storage/logs/laravel.log
 ```
 الدخول إلى GitHub بالتحقق الثنائي، والرمز (إن لزم) دقيق الصلاحية لهذا المستودع وحده، ولا يُعطى للوكيل: إعداد المشروع يمنعه من قراءة مجلد ~/.config/gh.
 

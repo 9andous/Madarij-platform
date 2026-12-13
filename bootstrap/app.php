@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind a hosting proxy that terminates HTTPS (the trial host).
+        // Only when another proxy stands in front of this server (docs/deploy.md).
         $proxies = (string) env('TRUSTED_PROXIES', '');
         if ($proxies !== '') {
             // X-Forwarded-Prefix is left out: the app is never under a path prefix, and
