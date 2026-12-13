@@ -54,7 +54,6 @@ class ApplicationFormTest extends TestCase
             'pledge_attendance' => '1',
             'pledge_commitment' => '1',
             'pledge_conduct' => '1',
-            'pledge_data' => '1',
             'qualification_file' => UploadedFile::fake()->create('degree.pdf', 200, 'application/pdf'),
             'cv_file' => UploadedFile::fake()->create('cv.pdf', 200, 'application/pdf'),
         ], $overrides);
@@ -62,7 +61,7 @@ class ApplicationFormTest extends TestCase
 
     private function startDraft(?User $user = null): void
     {
-        $this->actingAs($user ?? $this->applicant)->post('/apply/nationality', ['nationality' => 'saudi']);
+        $this->actingAs($user ?? $this->applicant)->post('/apply/nationality', ['nationality' => 'saudi', 'pledge_data' => '1']);
     }
 
     public function test_applying_requires_sign_in_and_the_applicant_role(): void
@@ -90,6 +89,25 @@ class ApplicationFormTest extends TestCase
         $this->assertSame(Application::STATUS_DRAFT, Application::query()->sole()->status);
         $this->get('/apply')->assertRedirect('/apply/form');
         $this->get('/apply/form')->assertOk()->assertSee('البيانات الشخصية');
+    }
+
+    public function test_nothing_can_be_entered_before_accepting_the_privacy_policy(): void
+    {
+        $this->actingAs($this->applicant)->get('/apply')->assertOk()->assertSee('سياسة الخصوصية وشروط الاستخدام');
+        $this->post('/apply/nationality', ['nationality' => 'saudi'])->assertSessionHasErrors('pledge_data');
+        $this->assertDatabaseCount('applications', 0);
+
+        // A draft started before this step existed must accept it too.
+        (new Application)->forceFill(['cohort_id' => $this->cohort->id, 'user_id' => $this->applicant->id])->save();
+        $this->get('/apply')->assertOk();
+        $this->get('/apply/form')->assertRedirect('/apply');
+        $this->postJson('/apply/autosave', ['full_name' => 'نورة'])->assertForbidden();
+        $this->post('/apply/form', $this->validAnswers())->assertForbidden();
+
+        $this->startDraft();
+        $this->get('/apply/form')->assertOk();
+        $this->assertTrue(Application::query()->sole()->pledge_data);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'application.privacy_accepted']);
     }
 
     public function test_a_partial_draft_can_be_saved(): void
@@ -148,8 +166,8 @@ class ApplicationFormTest extends TestCase
             'full_name' => 'نورة محمد',
             'mobile_alt' => '0500000001',
             'topic_idea' => str_repeat('كلمة ', 51),
-            'pledge_data' => '0',
-        ]))->assertSessionHasErrors(['national_id', 'full_name', 'mobile_alt', 'topic_idea', 'pledge_data']);
+            'pledge_conduct' => '0',
+        ]))->assertSessionHasErrors(['national_id', 'full_name', 'mobile_alt', 'topic_idea', 'pledge_conduct']);
 
         $this->assertTrue(Application::query()->sole()->isDraft());
     }

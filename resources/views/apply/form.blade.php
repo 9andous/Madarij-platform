@@ -99,7 +99,6 @@
                     'pledge_attendance' => 'أتعهد بحضور ما لا يقل عن 90% من اللقاءات عن بُعد.',
                     'pledge_commitment' => 'أتعهد بالتفرغ اللازم وتسليم التكليفات في مواعيدها.',
                     'pledge_conduct' => 'أتعهد بحسن السيرة، وأقر بصحة البيانات المدخلة.',
-                    'pledge_data' => 'أوافق على استخدام بياناتي لأغراض البرنامج وحدها.',
                 ] as $pledge => $text)
                     <label class="flex min-h-11 cursor-pointer items-start gap-3">
                         <input type="hidden" name="{{ $pledge }}" value="0">
@@ -110,7 +109,7 @@
                         <p class="text-sm text-red-700">{{ $message }}</p>
                     @enderror
                 @endforeach
-                <p class="text-sm text-muted">تفاصيل استخدام البيانات وحمايتها في <a href="{{ route('privacy') }}" target="_blank" class="underline">الخصوصية وشروط الاستخدام</a>.</p>
+                <p class="text-sm text-muted">وافقتِ قبل البدء على استخدام بياناتكِ لأغراض البرنامج وحدها. تفاصيل استخدام البيانات وحمايتها في <a href="{{ route('privacy') }}" target="_blank" class="underline">الخصوصية وشروط الاستخدام</a>.</p>
             </fieldset>
 
             <div class="flex flex-wrap gap-3">
