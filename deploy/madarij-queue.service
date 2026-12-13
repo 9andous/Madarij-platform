@@ -1,6 +1,6 @@
 [Unit]
 Description=Madarij queue worker (emails)
-After=network.target postgresql.service
+After=network.target madarij-mysqlrouter.service
 
 [Service]
 User=madarij

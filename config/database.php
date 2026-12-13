@@ -59,6 +59,11 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Times are UTC whatever the database server's own time zone is.
+            'timezone' => '+00:00',
+            // Counts made after a row lock must see what others just committed
+            // (the MySQL default, REPEATABLE READ, may show an older snapshot).
+            'isolation_level' => 'READ COMMITTED',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

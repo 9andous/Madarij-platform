@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# One-time hardening and setup of a fresh Ubuntu 24.04 server for Madarij.
+# One-time hardening and setup of a fresh Ubuntu 26.04 server for Madarij.
 # Reviewed in the repository before it runs (security baseline 2.5). Run as
 # root once, after the SSH key login works:  bash provision.sh madarij-research.com
+# The MySQL 8.4 InnoDB Cluster is separate; docs/deploy.md connects to it.
 set -euo pipefail
 
 DOMAIN="${1:?usage: provision.sh <domain>}"
@@ -12,7 +13,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get -y upgrade
 apt-get install -y ca-certificates curl gnupg unzip git ufw fail2ban unattended-upgrades \
-    nginx certbot python3-certbot-nginx lynis software-properties-common qpdf
+    apache2 certbot python3-certbot-apache lynis qpdf cron mysql-client mysql-router
 
 # Security updates install themselves.
 dpkg-reconfigure -f noninteractive unattended-upgrades
@@ -32,22 +33,21 @@ sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|permit
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow OpenSSH
-ufw allow 'Nginx Full'
+ufw allow 'Apache Full'
 ufw --force enable
 systemctl enable --now fail2ban
 
-# PHP 8.5 (Ondřej Surý's PPA, the usual source for current PHP on Ubuntu).
-add-apt-repository -y ppa:ondrej/php
-# PostgreSQL 18 (the PostgreSQL project's own repository).
-install -d /usr/share/postgresql-common/pgdg
-curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
-echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release; echo "$VERSION_CODENAME")-pgdg main" > /etc/apt/sources.list.d/pgdg.list
-# Node 26 for building the front-end assets (NodeSource's signed repository).
+# PHP 8.5 from Ondřej Surý's own repository (his PPA has no packages for 26.04).
+curl -fsSL https://packages.sury.org/debsuryorg-archive-keyring.deb -o /tmp/sury-keyring.deb
+dpkg -i /tmp/sury-keyring.deb
+rm /tmp/sury-keyring.deb
+echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(. /etc/os-release; echo "$VERSION_CODENAME") main" > /etc/apt/sources.list.d/php.list
+# Node 22 for building the front-end assets (NodeSource's signed repository).
 curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /usr/share/keyrings/nodesource.asc
-echo "deb [signed-by=/usr/share/keyrings/nodesource.asc] https://deb.nodesource.com/node_26.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
+echo "deb [signed-by=/usr/share/keyrings/nodesource.asc] https://deb.nodesource.com/node_22.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
 apt-get update
-apt-get install -y php8.5-fpm php8.5-cli php8.5-pgsql php8.5-mbstring php8.5-xml php8.5-curl php8.5-zip php8.5-intl php8.5-bcmath \
-    postgresql-18 nodejs
+apt-get install -y php8.5-fpm php8.5-cli php8.5-mysql php8.5-mbstring php8.5-xml php8.5-curl php8.5-zip php8.5-intl php8.5-bcmath \
+    nodejs
 # Composer installer, checked against its published SHA-384 before it runs.
 curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php
 EXPECTED="$(curl -fsSL https://composer.github.io/installer.sig)"
@@ -58,30 +58,27 @@ rm /tmp/composer-setup.php
 
 # Application user and folders: releases, shared storage, env file 600.
 id "$APP_USER" >/dev/null 2>&1 || adduser --system --group --home "$APP_DIR" --shell /bin/bash "$APP_USER"
-# Ubuntu 24.04 creates the home folder 750; nginx must pass through it to reach public/.
+# Ubuntu creates the home folder 750; Apache must pass through it to reach public/.
 chmod 711 "$APP_DIR"
 install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"/{releases,shared,shared/storage,backups,logs}
 install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"/shared/storage/{app/private,framework/cache,framework/sessions,framework/views,logs}
 touch "$APP_DIR/shared/.env" && chown "$APP_USER:$APP_USER" "$APP_DIR/shared/.env" && chmod 600 "$APP_DIR/shared/.env"
 
-# Database and its least-privilege user; the password goes only into .env.
-DB_PASS="$(openssl rand -base64 30 | tr -d '/+=' | cut -c1-32)"
-sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
-CREATE ROLE madarij LOGIN PASSWORD '${DB_PASS}';
-CREATE DATABASE madarij OWNER madarij;
-SQL
+# The database is reached through MySQL Router on this server: port 6446 always
+# leads to the cluster's primary. The owner types DB_PASSWORD.
+id mysqlrouter >/dev/null 2>&1 || adduser --system --group --no-create-home --home /nonexistent mysqlrouter
 cat > "$APP_DIR/shared/.env" <<ENV
 APP_NAME=مدارج
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://${DOMAIN}
 APP_KEY=
-DB_CONNECTION=pgsql
+DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
-DB_PORT=5432
+DB_PORT=6446
 DB_DATABASE=madarij
 DB_USERNAME=madarij
-DB_PASSWORD=${DB_PASS}
+DB_PASSWORD=
 SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
@@ -95,15 +92,19 @@ MAIL_FROM_NAME=مدارج
 MAIL_USERNAME=
 MAIL_PASSWORD=
 ENV
-unset DB_PASS
 
-# PHP-FPM pool, Nginx site, queue worker and scheduler.
-install -m 644 "$(dirname "$0")/nginx.conf" /etc/nginx/sites-available/madarij
-sed -i "s/__DOMAIN__/${DOMAIN}/g" /etc/nginx/sites-available/madarij
-ln -sf /etc/nginx/sites-available/madarij /etc/nginx/sites-enabled/madarij
-rm -f /etc/nginx/sites-enabled/default
+# PHP-FPM pool, Apache site, router, queue worker and scheduler.
+install -m 644 "$(dirname "$0")/apache.conf" /etc/apache2/sites-available/madarij.conf
+sed -i "s/__DOMAIN__/${DOMAIN}/g" /etc/apache2/sites-available/madarij.conf
+a2enmod -q proxy_fcgi
+a2dissite -q 000-default
+a2ensite -q madarij
+# PHP allows 2 MB uploads by default; the app accepts research files up to 20 MB
+# and training material up to 50 MB.
+printf 'upload_max_filesize = 50M\npost_max_size = 60M\n' > /etc/php/8.5/fpm/conf.d/99-madarij.ini
 sed -i 's/^user = .*/user = madarij/; s/^group = .*/group = madarij/' /etc/php/8.5/fpm/pool.d/www.conf
 install -m 644 "$(dirname "$0")/madarij-queue.service" /etc/systemd/system/madarij-queue.service
+install -m 644 "$(dirname "$0")/madarij-mysqlrouter.service" /etc/systemd/system/madarij-mysqlrouter.service
 echo "* * * * * madarij cd $APP_DIR/current && php artisan schedule:run >> /dev/null 2>&1" > /etc/cron.d/madarij
 echo "30 2 * * * madarij bash $APP_DIR/current/deploy/backup.sh >> $APP_DIR/logs/backup.log 2>&1" >> /etc/cron.d/madarij
 # The app user may reload PHP and restart its worker, nothing else.
@@ -113,7 +114,9 @@ SUDO
 chmod 440 /etc/sudoers.d/madarij
 visudo -cf /etc/sudoers.d/madarij
 systemctl daemon-reload
-systemctl enable php8.5-fpm madarij-queue
-nginx -t && systemctl reload nginx
+systemctl enable php8.5-fpm madarij-queue madarij-mysqlrouter
+systemctl restart php8.5-fpm
+apache2ctl configtest
+systemctl restart apache2
 
-echo "Provisioned. Next: certbot --nginx -d ${DOMAIN}, mail keys in .env, then deploy.sh."
+echo "Provisioned. Next (docs/deploy.md): connect MySQL Router, certbot --apache -d ${DOMAIN}, database and mail passwords in .env, then deploy.sh."
