@@ -42,7 +42,7 @@ class Application extends Model
     public const FILLABLE_BY_APPLICANT = [
         'full_name', 'age', 'mobile', 'mobile_alt', 'qualification', 'wrote_research', 'grade',
         'specialization', 'prior_courses', 'employment', 'presidency_employee', 'field', 'topic_idea',
-        'presidency_need', 'pledge_attendance', 'pledge_commitment', 'pledge_conduct', 'pledge_data',
+        'presidency_need', 'pledge_attendance', 'pledge_commitment', 'pledge_conduct',
     ];
 
     protected $guarded = ['*'];
