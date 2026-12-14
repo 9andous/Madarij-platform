@@ -107,7 +107,7 @@ class EmailLoginController extends Controller
             'code' => ['required', 'string', 'max:10'],
         ], [], ['code' => 'رمز الدخول']);
 
-        $ipKey = 'login-verify-ip:'.$request->ip();
+        $ipKey = 'login-verify-ip:'.self::network((string) $request->ip());
 
         if (RateLimiter::tooManyAttempts($ipKey, 30)) {
             Audit::record('auth.verify_blocked');

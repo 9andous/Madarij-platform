@@ -1,7 +1,7 @@
 // One submission per form: a double tap or Enter plus a click must not send it
 // twice. On the login code form, a second copy of the request reached the
 // server after the first had signed in and replaced the session, and signed the
-// visitor out again (trial, 6 December 2026).
+// visitor out again.
 document.addEventListener('submit', (event) => {
     const sending = event.target;
     if (sending.dataset.sending === '1') {

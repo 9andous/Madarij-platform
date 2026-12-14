@@ -8,6 +8,6 @@
             <a href="mailto:{{ config('madarij.contact_email') }}" class="font-medium underline underline-offset-4" dir="ltr">{{ config('madarij.contact_email') }}</a>
             · <a href="{{ route('privacy') }}" class="underline underline-offset-4">الخصوصية وشروط الاستخدام</a>
         </p>
-        <p class="mt-4 text-xs text-white/70">{{ config('madarij.name') }} · رحلة علمية لإعداد الباحثات · {{ config('madarij.year') }}</p>
+        <p class="mt-4 text-xs text-white/70">{{ config('madarij.name') }} · رحلة علمية لإعداد الباحثات@if ($year = \App\Models\Cohort::current()?->hijri_year) · {{ $year }}هـ@endif</p>
     </div>
 </footer>

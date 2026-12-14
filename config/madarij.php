@@ -9,7 +9,6 @@ return [
     'name' => 'مدارج',
     'title' => 'برنامج «مدارج» لإعداد الباحثات',
     'tagline' => 'حاضنة علمية ورحلة تأهيلية تأخذ بيدكِ من اختيار الفكرة إلى ترشيح بحثكِ للنشر، ليكون علمكِ خدمةً للحرمين الشريفين وقاصديهما.',
-    'year' => '1448هـ',
 
     'organization' => [
         'presidency' => 'رئاسة الشؤون الدينية بالمسجد الحرام والمسجد النبوي',
@@ -206,11 +205,5 @@ return [
 
     // Upload limit for trainee files (setting «حجم الملف»).
     'uploads' => ['max_kb' => 5120],
-
-    // Trial copy only (APP_ENV=staging); see madarij:trial-setup.
-    'trial' => [
-        'admin_email' => env('TRIAL_ADMIN_EMAIL'),
-        'committee_email' => env('TRIAL_COMMITTEE_EMAIL'),
-    ],
 
 ];

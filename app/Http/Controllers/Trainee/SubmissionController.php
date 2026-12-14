@@ -23,7 +23,7 @@ class SubmissionController extends Controller
 
         $request->validate(['file' => ['required', 'file', 'max:'.config('madarij.uploads.max_kb'), 'mimes:pdf,docx', function (string $attribute, mixed $file, Closure $fail): void {
             if ($file instanceof UploadedFile && Scrub::type($file) === 'pdf' && Scrub::hasActiveContent($file->getRealPath())) {
-                $fail('الملف يحوي محتوى نشطاً. احفظيه PDF من جديد ثم ارفعيه.');
+                $fail('الملف يحوي محتوى نشطاً، أو تعذّرت قراءته. احفظيه PDF من جديد ثم ارفعيه.');
             }
         }]]);
 

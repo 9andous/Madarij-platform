@@ -25,7 +25,7 @@
                 <p class="rounded-xl bg-gold-soft px-4 py-3 text-sm text-ink">فُتح التقديم، فقُفل موعد الفتح وسقف الطلبات.</p>
             @endif
             <x-text-field name="name" label="اسم الدفعة" :value="$cohort?->name" required />
-            <x-text-field name="hijri_year" label="السنة الهجرية" :value="$cohort?->hijri_year ?? '1448'" :ltr="true" inputmode="numeric" maxlength="4" required />
+            <x-text-field name="hijri_year" label="السنة الهجرية" :value="$cohort?->hijri_year" :ltr="true" inputmode="numeric" maxlength="4" required />
             <div class="grid gap-5 sm:grid-cols-2">
                 <x-text-field name="application_opens_at" label="فتح التقديم" type="datetime-local" :value="$fmt($cohort?->application_opens_at)" :ltr="true" :disabled="$locked" />
                 <x-text-field name="application_closes_at" label="إغلاق التقديم" type="datetime-local" :value="$fmt($cohort?->application_closes_at)" :ltr="true" required />

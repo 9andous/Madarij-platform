@@ -30,10 +30,5 @@
         @if (auth()->user()->hasRole(\App\Enums\Role::Reviewer))
             <a href="{{ route('reviews.index') }}" class="mt-8 flex min-h-12 items-center rounded-xl border border-line bg-white px-5 font-medium text-brand hover:bg-cream">البحوث المسندة للتحكيم</a>
         @endif
-
-        <form method="POST" action="{{ route('logout') }}" class="mt-8">
-            @csrf
-            <button type="submit" class="inline-flex min-h-11 items-center rounded-xl border border-brand px-5 font-medium text-brand hover:bg-cream">خروج</button>
-        </form>
     </section>
 @endsection

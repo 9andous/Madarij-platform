@@ -6,7 +6,8 @@ set -euo pipefail
 
 TAG="${1:?usage: deploy.sh <tag>}"
 APP_DIR=/srv/madarij
-REPO=https://github.com/SAFWANALASMAR/madarij-platform.git
+REPO="$(sed -n 's/^DEPLOY_REPO=//p' "$APP_DIR/shared/.env")"
+[ -n "$REPO" ] || { echo "DEPLOY_REPO is missing from $APP_DIR/shared/.env"; exit 1; }
 RELEASE="$APP_DIR/releases/$(date -u +%Y%m%d%H%M%S)-$TAG"
 LOG="$APP_DIR/logs/deploys.log"
 
