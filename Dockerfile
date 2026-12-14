@@ -1,5 +1,5 @@
-# Trial image. Production runs on a hardened server (docs/plan/roadmap.md).
-FROM node:26-alpine AS assets
+# Trial image, on Render's PostgreSQL (Render has no managed MySQL). Production runs on a hardened server (docs/plan/roadmap.md).
+FROM node:22-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

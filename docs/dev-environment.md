@@ -6,7 +6,7 @@
 
 ## 1. تثبيت WSL2 (ويندوز، بصلاحية مدير)
 ```powershell
-wsl --install -d Ubuntu-24.04
+wsl --install -d Ubuntu-26.04
 ```
 ثم إعادة تشغيل الجهاز، وإنشاء مستخدم لينكس بكلمة مرور قوية.
 
@@ -15,9 +15,9 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y git curl unzip ca-certificates bubblewrap socat python3-venv
 ```
-- PHP 8.5 بإضافاتها (mbstring، intl، pgsql، sqlite3، xml، zip، curl) وComposer 2.11 فأحدث.
-- PostgreSQL 18 من مستودعه الرسمي.
-- Node.js 26 من موقعه الرسمي، مع التحقق من بصمة الملف (SHASUMS256).
+- PHP 8.5 بإضافاتها (mbstring، intl، mysql، sqlite3، xml، zip، curl) وComposer 2.11 فأحدث.
+- MySQL 8.4 من مستودع أوبونتو (خادم واحد يكفي للتطوير).
+- Node.js 22 (22.23.5 فأحدث) من موقعه الرسمي، مع التحقق من بصمة الملف (SHASUMS256). ويأتي معه npm 10 الذي يتجاهل مهلة الأيام السبعة (`min-release-age`)، فيُرفع npm إلى 11.10 فأحدث قبل إضافة أي حزمة أو تحديثها.
 - bubblewrap وsocat يحتاجهما عزل كلود كود على لينكس.
 
 ## 3. المستودع (داخل لينكس لا في /mnt/c)

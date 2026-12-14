@@ -62,7 +62,7 @@ final class Scrub
 
         $out = $path.'.clean';
         // A new file built from the pages alone: no document information, no
-        // catalog metadata (works with qpdf 11, as shipped by Ubuntu 24.04).
+        // catalog metadata (works with qpdf 11 and later).
         try {
             $run = Process::timeout(60)->run([self::qpdf(), '--empty', '--pages', $path, '--', $out]);
             $ok = in_array($run->exitCode(), [0, 3], true); // 3: warnings, usable file

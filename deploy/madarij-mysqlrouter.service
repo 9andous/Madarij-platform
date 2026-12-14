@@ -1,0 +1,16 @@
+[Unit]
+Description=MySQL Router for Madarij (sends the app to the cluster's primary)
+After=network-online.target
+Wants=network-online.target
+# Written by the bootstrap step in docs/deploy.md.
+ConditionPathExists=/etc/mysqlrouter/mysqlrouter.conf
+
+[Service]
+User=mysqlrouter
+Group=mysqlrouter
+ExecStart=/usr/bin/mysqlrouter -c /etc/mysqlrouter/mysqlrouter.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

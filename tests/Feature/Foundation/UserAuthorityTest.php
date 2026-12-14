@@ -42,7 +42,7 @@ class UserAuthorityTest extends TestCase
         $log = AuditLog::query()->where('action', 'user.role_changed')->sole();
         $this->assertSame($admin->id, $log->actor_id);
         $this->assertSame($user->id, $log->subject_id);
-        $this->assertSame(['from' => 'applicant', 'to' => 'committee'], $log->metadata);
+        $this->assertEquals(['from' => 'applicant', 'to' => 'committee'], $log->metadata);
     }
 
     public function test_nobody_can_change_their_own_role(): void
