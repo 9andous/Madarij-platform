@@ -36,8 +36,9 @@
                     <p class="mt-2 leading-relaxed">مبارك! أنتِ من متدربات الدفعة. الخطوة الأولى: القياس القبلي لمهارات البحث.</p>
                     <div class="mt-4 flex flex-wrap gap-3">
                         <a href="{{ route('journey') }}" class="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-2">رحلتي</a>
-                        <a href="{{ route('measure.show', 'pre') }}" class="inline-flex min-h-11 items-center rounded-xl border border-brand px-5 font-medium text-brand hover:bg-cream">القياس القبلي</a>
-                        @if ($application->cohort->post_measure_opened_at)
+                        @if (! $application->cohort->post_measure_opened_at)
+                            <a href="{{ route('measure.show', 'pre') }}" class="inline-flex min-h-11 items-center rounded-xl border border-brand px-5 font-medium text-brand hover:bg-cream">القياس القبلي</a>
+                        @else
                             <a href="{{ route('measure.show', 'post') }}" class="inline-flex min-h-11 items-center rounded-xl border border-brand px-5 font-medium text-brand hover:bg-cream">القياس البعدي</a>
                         @endif
                     </div>

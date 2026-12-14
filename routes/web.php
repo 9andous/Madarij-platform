@@ -98,7 +98,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/certificates/program', [JourneyController::class, 'programCertificate'])->name('certificates.program');
         Route::get('/certificates/courses', [JourneyController::class, 'courseCertificate'])->name('certificates.courses');
         Route::get('/attend/{meeting}', [JourneyController::class, 'attendForm'])->name('attend.form');
-        Route::post('/attend/{meeting}', [JourneyController::class, 'attend'])->name('attend.submit');
+        Route::post('/attend/{meeting}', [JourneyController::class, 'attend'])->middleware('throttle:10,1,attend')->name('attend.submit');
         Route::post('/measure/{kind}/autosave', [MeasurementController::class, 'autosave'])->middleware('throttle:120,1')->name('measure.autosave');
     });
 

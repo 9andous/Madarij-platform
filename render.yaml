@@ -6,6 +6,7 @@ services:
     runtime: docker
     plan: free
     branch: feat/S6d-trial
+    autoDeploy: false
     healthCheckPath: /up
     envVars:
       - key: APP_ENV

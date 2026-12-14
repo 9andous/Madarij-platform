@@ -29,7 +29,7 @@
                     <tbody>
                         @foreach ($researches as $r)
                             <tr class="border-t border-line align-top">
-                                <td class="px-3 py-2"><input type="checkbox" name="ids[]" value="{{ $r->id }}" @checked($r->inTopTen()) @disabled($researches->contains(fn ($x) => $x->inTopTen()))></td>
+                                <td class="px-3 py-2"><input type="checkbox" name="ids[]" value="{{ $r->id }}" @checked($r->inTopTen()) @disabled(! $cohort->isResearchClosed() || ! in_array($r->user_id, $trainees, true) || $researches->contains(fn ($x) => $x->inTopTen()))></td>
                                 <td class="px-3 py-2" dir="ltr">{{ $r->code }}</td>
                                 <td class="px-3 py-2">{{ $names[$r->user_id] ?? '—' }}</td>
                                 <td class="px-3 py-2">{{ \App\Models\Research::STATUSES[$r->status] }}</td>
@@ -44,7 +44,7 @@
                     </tbody>
                 </table>
             </div>
-            @unless ($researches->contains(fn ($x) => $x->inTopTen()))
+            @unless (! $cohort->isResearchClosed() || $researches->contains(fn ($x) => $x->inTopTen()))
                 <button class="mt-4 min-h-12 rounded-xl bg-brand px-7 font-semibold text-white hover:bg-brand-2">اعتماد البحوث العشرة</button>
             @endunless
         </form>
@@ -75,7 +75,7 @@
             </div>
         @endforeach
 
-        @php($pool = $researches->where('status', 'nominated'))
+        @php($pool = $researches->where('status', 'nominated')->whereIn('user_id', $trainees))
         @if (auth()->user()->isAdmin() && $pool->isNotEmpty() && ! $researches->contains('status', 'winner'))
             <form method="POST" action="{{ route('research.admin.winners') }}" class="mt-8 rounded-2xl border border-line bg-white p-6">
                 @csrf

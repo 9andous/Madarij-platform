@@ -72,6 +72,20 @@ class AttendanceTest extends TestCase
         $this->assertDatabaseCount('attendances', 0);
     }
 
+    public function test_check_in_is_throttled_apart_from_other_pages(): void
+    {
+        $meeting = $this->meeting('-30 minutes', '+30 minutes');
+        $this->actingAs($this->trainee);
+
+        for ($i = 0; $i < 12; $i++) {
+            $this->postJson('/measure/pre/autosave', ['ratings' => ['1' => 3]])->assertOk();
+        }
+        for ($i = 0; $i < 10; $i++) {
+            $this->post("/attend/{$meeting->id}", ['code' => '1111'])->assertRedirect();
+        }
+        $this->post("/attend/{$meeting->id}", ['code' => '1111'])->assertTooManyRequests();
+    }
+
     public function test_registration_after_the_window_is_refused(): void
     {
         $late = $this->meeting('-3 hours', '-2 hours');

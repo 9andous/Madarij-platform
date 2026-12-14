@@ -20,7 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind a hosting proxy that terminates HTTPS (the trial host).
         $proxies = (string) env('TRUSTED_PROXIES', '');
         if ($proxies !== '') {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : explode(',', $proxies));
+            // X-Forwarded-Prefix is left out: the app is never under a path prefix, and
+            // a forged one reaches generated links (GHSA advisories before 13.46).
+            $middleware->trustProxies(
+                at: $proxies === '*' ? '*' : explode(',', $proxies),
+                headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
+            );
         }
 
         // Headers on every response, error pages and /up included (review of #4).

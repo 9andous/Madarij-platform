@@ -49,7 +49,7 @@
             <div class="rounded-2xl border border-line bg-white p-5">
                 <p class="text-sm text-muted">القياس القبلي والبعدي</p>
                 <p class="mt-1">القبلي: {{ $measures->get('pre')?->isSubmitted() ? 'مكتمل' : 'لم يكتمل' }}</p>
-                @unless ($measures->get('pre')?->isSubmitted())
+                @unless ($cohort->post_measure_opened_at || $measures->get('pre')?->isSubmitted())
                     <a href="{{ route('measure.show', 'pre') }}" class="text-sm text-brand underline">أكملي القياس القبلي</a>
                 @endunless
                 @if ($cohort->post_measure_opened_at)

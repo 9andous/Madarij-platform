@@ -5,6 +5,7 @@ namespace Tests\Feature\Reports;
 use App\Mail\ResearchNoticeMail;
 use App\Models\Application;
 use App\Models\Cohort;
+use App\Models\TestAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -46,6 +47,16 @@ class ReportsTest extends TestCase
         $this->actingAs($committee)->get('/reports/export/attendance')->assertForbidden();
         $this->actingAs($committee)->get('/reports/final')->assertForbidden();
         $this->actingAs(User::factory()->create())->get('/reports')->assertForbidden();
+    }
+
+    public function test_passed_count_uses_the_pass_mark_of_the_cohort(): void
+    {
+        $this->cohort->forceFill(['screening' => ['pass_mark' => 30]])->save();
+        foreach (Application::query()->pluck('id') as $i => $id) {
+            (new TestAttempt)->forceFill(['application_id' => $id, 'question_ids' => range(1, 40), 'started_at' => now(), 'deadline_at' => now(), 'finished_at' => now(), 'score' => [28, 32][$i]])->save();
+        }
+
+        $this->actingAs(User::factory()->admin()->create())->get('/reports')->assertOk()->assertViewHas('summary', fn ($s) => $s['passed'] === 1);
     }
 
     public function test_final_report_and_bulk_notice(): void
