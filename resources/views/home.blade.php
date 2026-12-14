@@ -7,7 +7,7 @@
     @endphp
 
     {{-- Hero --}}
-    <section class="border-b border-line bg-cream">
+    <section class="bg-pattern border-b border-line bg-cream">
         <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-[1.2fr_1fr] lg:py-20">
             <div>
                 <p class="text-sm font-medium text-gold">{{ $m['organization']['presidency'] }}</p>
@@ -49,35 +49,47 @@
             </div>
 
             <div class="flex justify-center">
-                <img src="{{ asset('images/madarij-logo.png') }}" alt="شعار برنامج مدارج لإعداد الباحثات" width="360" height="271" class="w-64 sm:w-80">
+                <div class="flex aspect-square w-72 items-center justify-center rounded-full border-4 border-gold-bright/40 bg-white shadow-sm ring-8 ring-white/60 sm:w-96">
+                    <img src="{{ asset('images/madarij-logo.png') }}" alt="شعار برنامج مدارج لإعداد الباحثات" width="360" height="271" class="w-52 sm:w-72">
+                </div>
             </div>
         </div>
     </section>
 
     {{-- Verse --}}
-    <section id="about" class="mx-auto max-w-4xl px-5 py-14 text-center">
+    <section id="about" class="scroll-mt-20 mx-auto max-w-4xl px-5 py-14 text-center">
         <p class="font-display text-2xl leading-loose text-brand">﴿يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ﴾</p>
         <p class="mt-3 text-sm text-muted">سورة المجادلة، الآية 11 — ومن هذا المعنى استمدّ البرنامج اسمه: درجةً بعد درجة</p>
     </section>
 
-    {{-- Funnel --}}
-    <section class="mx-auto max-w-6xl px-5 pb-14" aria-labelledby="funnel-title">
-        <h2 id="funnel-title" class="text-center text-2xl font-bold">رحلة القبول: من {{ $m['funnel'][0]['count'] }} متقدمة إلى {{ last($m['funnel'])['count'] }} فائزات</h2>
-        <p class="mt-2 text-center text-sm text-muted">كل درجة في السلّم مرحلة اختيار</p>
-        <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($m['funnel'] as $step)
-                <li class="rounded-2xl border border-line bg-white p-6 text-center">
-                    <p class="font-display text-4xl font-bold text-brand">{{ number_format($step['count']) }}</p>
-                    <p class="mt-2 text-sm text-muted">{{ $step['label'] }}</p>
-                </li>
-            @endforeach
-        </ol>
+    {{-- Key numbers --}}
+    <section class="bg-pattern bg-pattern-light bg-brand text-white" aria-labelledby="funnel-title">
+        <div class="mx-auto max-w-6xl px-5 py-12">
+            <h2 id="funnel-title" class="text-center font-display text-xl font-bold text-white sm:text-2xl">رحلة القبول: من {{ $m['funnel'][0]['count'] }} متقدمة إلى {{ last($m['funnel'])['count'] }} فائزات</h2>
+            <p class="mt-2 text-center text-sm text-white/75">كل درجة في السلّم مرحلة اختيار</p>
+            <dl class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/15 md:grid-cols-3 lg:grid-cols-6">
+                @foreach ($m['funnel'] as $step)
+                    <div class="flex flex-col-reverse items-center justify-end bg-brand px-4 py-6 text-center">
+                        <dt class="mt-2 text-sm leading-relaxed text-white/80">{{ $step['label'] }}</dt>
+                        <dd class="font-display text-4xl font-bold text-gold-bright">{{ number_format($step['count']) }}</dd>
+                    </div>
+                @endforeach
+                <div class="flex flex-col-reverse items-center justify-end bg-brand px-4 py-6 text-center">
+                    <dt class="mt-2 text-sm leading-relaxed text-white/80">دورات تدريبية عن بُعد</dt>
+                    <dd class="font-display text-4xl font-bold text-gold-bright">{{ count($m['courses']) }}</dd>
+                </div>
+                <div class="flex flex-col-reverse items-center justify-end bg-brand px-4 py-6 text-center">
+                    <dt class="mt-2 text-sm leading-relaxed text-white/80">مراحل من التقديم إلى التكريم</dt>
+                    <dd class="font-display text-4xl font-bold text-gold-bright">{{ count($m['stages']) }}</dd>
+                </div>
+            </dl>
+        </div>
     </section>
 
     {{-- Stages --}}
-    <section id="stages" class="border-y border-line bg-white" aria-labelledby="stages-title">
+    <section id="stages" class="scroll-mt-20 border-y border-line bg-white" aria-labelledby="stages-title">
         <div class="mx-auto max-w-6xl px-5 py-14">
-            <h2 id="stages-title" class="text-2xl font-bold">المراحل الخمس</h2>
+            <h2 id="stages-title" class="section-title">المراحل الخمس</h2>
             <ol class="mt-8 grid gap-4 md:grid-cols-5">
                 @foreach ($m['stages'] as $i => $stage)
                     <li class="rounded-2xl border border-line bg-paper p-5">
@@ -91,8 +103,8 @@
     </section>
 
     {{-- Courses --}}
-    <section id="courses" class="mx-auto max-w-6xl px-5 py-14" aria-labelledby="courses-title">
-        <h2 id="courses-title" class="text-2xl font-bold">ثماني دورات، درجةً بعد درجة</h2>
+    <section id="courses" class="scroll-mt-20 mx-auto max-w-6xl px-5 py-14" aria-labelledby="courses-title">
+        <h2 id="courses-title" class="section-title">ثماني دورات، درجةً بعد درجة</h2>
         <p class="mt-2 text-sm text-muted">تُقام عن بُعد عبر زوم، ويُسجَّل الحضور والتقييم من المنصة برمز كل لقاء</p>
         <ol class="mt-8 grid gap-4 md:grid-cols-2">
             @foreach ($m['courses'] as $i => $course)
@@ -108,9 +120,9 @@
     </section>
 
     {{-- Features and prizes --}}
-    <section id="prizes" class="border-y border-line bg-white" aria-labelledby="prizes-title">
+    <section id="prizes" class="scroll-mt-20 border-y border-line bg-white" aria-labelledby="prizes-title">
         <div class="mx-auto max-w-6xl px-5 py-14">
-            <h2 id="prizes-title" class="text-2xl font-bold">مميزات البرنامج وجوائزه</h2>
+            <h2 id="prizes-title" class="section-title">مميزات البرنامج وجوائزه</h2>
             <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($m['features'] as $feature)
                     <li class="rounded-xl border border-line bg-paper px-5 py-4 text-ink">{{ $feature }}</li>
@@ -128,10 +140,10 @@
     </section>
 
     {{-- Conditions, fields and seats --}}
-    <section id="conditions" class="mx-auto max-w-6xl px-5 py-14" aria-labelledby="conditions-title">
+    <section id="conditions" class="scroll-mt-20 mx-auto max-w-6xl px-5 py-14" aria-labelledby="conditions-title">
         <div class="grid gap-10 lg:grid-cols-2">
             <div>
-                <h2 id="conditions-title" class="text-2xl font-bold">شروط التقديم</h2>
+                <h2 id="conditions-title" class="section-title">شروط التقديم</h2>
                 <ul class="mt-6 space-y-3">
                     @foreach ($m['conditions'] as $condition)
                         <li class="flex gap-3 leading-relaxed">
@@ -142,14 +154,14 @@
                 </ul>
             </div>
             <div>
-                <h2 class="text-2xl font-bold">المجالات البحثية</h2>
+                <h2 class="section-title">المجالات البحثية</h2>
                 <ul class="mt-6 flex flex-wrap gap-2">
                     @foreach ($m['fields'] as $field)
                         <li class="rounded-full border border-line bg-white px-4 py-2 text-sm text-brand">{{ $field }}</li>
                     @endforeach
                 </ul>
 
-                <h2 class="mt-10 text-2xl font-bold">توزيع المقاعد المئتين</h2>
+                <h2 class="section-title mt-10">توزيع المقاعد المئتين</h2>
                 <p class="mt-2 text-sm text-muted">يُختار الأعلى درجة في كل فئة</p>
                 <ul class="mt-6 grid grid-cols-2 gap-3">
                     @foreach ($m['seats'] as $seat)
@@ -164,8 +176,8 @@
     </section>
 
     {{-- FAQ --}}
-    <section id="faq" class="mx-auto max-w-4xl px-5 pb-6" aria-labelledby="faq-title">
-        <h2 id="faq-title" class="text-2xl font-bold">الأسئلة الشائعة</h2>
+    <section id="faq" class="scroll-mt-20 mx-auto max-w-4xl px-5 pb-6" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="section-title">الأسئلة الشائعة</h2>
         <div class="mt-6 space-y-3">
             @foreach (\App\Models\Faq::forHome() as $item)
                 <details class="group rounded-xl border border-line bg-white px-5 py-4">

@@ -115,6 +115,11 @@
     --color-paper: #fbfaf6;
     --color-cream: #f7f4ea;
     --color-mist: #e9edec;
+
+    /* Decorative gold taken from prh.gov.sa (14 December 2026); for lines
+       and ornaments only, it is too light for text on white. */
+    --color-gold-bright: #c5a059;
+    --color-brand-deep: #1b3b33;
 }
 
 @layer base {
@@ -135,5 +140,51 @@
     :focus-visible {
         outline: 3px solid var(--color-gold);
         outline-offset: 2px;
+    }
+}
+
+@layer components {
+    /* Geometric eight-point lattice behind a section, fading away from the
+       start (text) side. The SVG is bundled by Vite and served from 'self'. */
+    .bg-pattern {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .bg-pattern::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image: url('../images/pattern.svg');
+        background-size: 64px;
+        opacity: 0.18;
+        mask-image: linear-gradient(to left, transparent 15%, #000 80%);
+        pointer-events: none;
+    }
+
+    .bg-pattern-light::before {
+        filter: brightness(0) invert(1);
+        opacity: 0.07;
+        mask-image: none;
+    }
+
+    /* Section heading with a short gold rule under it. */
+    .section-title {
+        @apply font-display text-2xl font-bold text-brand sm:text-3xl;
+    }
+
+    .section-title::after {
+        content: '';
+        display: block;
+        width: 3.5rem;
+        height: 3px;
+        margin-top: 0.75rem;
+        border-radius: 9999px;
+        background-color: var(--color-gold-bright);
+    }
+
+    .section-title.text-center::after {
+        margin-inline: auto;
     }
 }
