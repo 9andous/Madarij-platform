@@ -142,3 +142,51 @@ if (testForm) {
         setInterval(tick, 1000);
     }
 }
+
+// Scroll reveal: blocks marked .reveal fade up, and section headings draw
+// their gold rule, the first time they come into view. Without JavaScript, or
+// without IntersectionObserver, everything simply shows.
+const revealables = document.querySelectorAll('.reveal, .section-title');
+
+if (revealables.length && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('js');
+    const show = (entries, observer) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+            }
+        }
+    };
+    const blocks = new IntersectionObserver(show, { rootMargin: '0px 0px -10% 0px', threshold: 0.15 });
+
+    // A heading draws its rule each time it is reached: once it is a quarter of
+    // the way up the screen (so the drawing is seen), and it resets when it
+    // has left the screen altogether.
+    const drawRule = new IntersectionObserver(
+        (entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                }
+            }
+        },
+        { rootMargin: '0px 0px -25% 0px' },
+    );
+    const resetRule = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) {
+                entry.target.classList.remove('is-visible');
+            }
+        }
+    });
+
+    for (const element of revealables) {
+        if (element.classList.contains('section-title')) {
+            drawRule.observe(element);
+            resetRule.observe(element);
+        } else {
+            blocks.observe(element);
+        }
+    }
+}

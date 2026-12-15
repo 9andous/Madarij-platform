@@ -4,19 +4,19 @@
 
 @section('content')
     @php($fmt = fn ($v) => $v === null ? '—' : number_format($v, 2))
-    <article class="mx-auto max-w-3xl px-5 py-12">
-        <h1 class="text-2xl font-bold">تقرير التغذية الراجعة</h1>
-        <p class="mt-1">{{ $course->title }} · {{ $course->trainer }}</p>
-        <p class="text-sm text-muted">عدد الحاضرات: {{ $attendees }}. لا تظهر أسماء المتدربات في هذا التقرير.</p>
-        <table class="mt-6 w-full border border-line text-sm">
-            <thead class="bg-mist text-right"><tr><th class="px-3 py-2">السؤال</th><th class="px-3 py-2">المتوسط</th><th class="px-3 py-2">1</th><th class="px-3 py-2">2</th><th class="px-3 py-2">3</th><th class="px-3 py-2">4</th><th class="px-3 py-2">5</th></tr></thead>
+    <x-page-header title="تقرير التغذية الراجعة" :subtitle="$course->title.' · '.$course->trainer" :back="[route('admin.courses.show', $course), $course->title]" width="max-w-4xl">
+        <p class="mt-1 text-sm text-muted">عدد الحاضرات: {{ $attendees }}. لا تظهر أسماء المتدربات في هذا التقرير.</p>
+    </x-page-header>
+    <article class="page-body mx-auto max-w-4xl px-5 py-10">
+        <table class="data-table data-table-bordered mt-6">
+            <thead><tr><th>السؤال</th><th>المتوسط</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
             <tbody>
                 @foreach ($averages as $row)
-                    <tr class="border-t border-line"><td class="px-3 py-2">{{ $row['text'] }}</td><td class="px-3 py-2" dir="ltr">{{ $fmt($row['avg']) }}</td>@foreach ($row['dist'] as $n)<td class="px-3 py-2" dir="ltr">{{ $n }}</td>@endforeach</tr>
+                    <tr><td>{{ $row['text'] }}</td><td dir="ltr">{{ $fmt($row['avg']) }}</td>@foreach ($row['dist'] as $n)<td dir="ltr">{{ $n }}</td>@endforeach</tr>
                 @endforeach
             </tbody>
         </table>
-        <h2 class="mt-8 font-bold">ملاحظات المتدربات</h2>
+        <h2 class="mt-8 panel-title">ملاحظات المتدربات</h2>
         <ul class="mt-3 list-disc space-y-2 ps-6">
             @forelse ($notes as $note)
                 <li>{{ $note }}</li>
