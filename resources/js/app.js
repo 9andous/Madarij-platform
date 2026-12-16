@@ -190,3 +190,28 @@ if (revealables.length && 'IntersectionObserver' in window) {
         }
     }
 }
+
+// Phone section menu: close it after choosing a section, on Escape, and on a
+// tap outside, since <details> stays open on its own.
+for (const menu of document.querySelectorAll('details[data-menu]')) {
+    const close = () => menu.removeAttribute('open');
+
+    menu.addEventListener('click', (event) => {
+        if (event.target.closest('a')) {
+            close();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menu.open) {
+            close();
+            menu.querySelector('summary').focus();
+        }
+    });
+
+    document.addEventListener('click', (event) => {
+        if (menu.open && !menu.contains(event.target)) {
+            close();
+        }
+    });
+}

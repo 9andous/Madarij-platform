@@ -269,6 +269,19 @@
         background-color: var(--color-gold);
     }
 
+    /* Phone section menu: drops in when opened. */
+    details[open] > .menu-panel {
+        animation: menu-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: top left;
+    }
+
+    @keyframes menu-in {
+        from {
+            opacity: 0;
+            transform: translateY(-6px) scale(0.98);
+        }
+    }
+
     /* Blocks fade up as they scroll into view, as on the reference page.
        An animation rather than a transition, so it does not fight the hover
        transitions of the same card. */
@@ -308,6 +321,10 @@
         .js .reveal,
         .js .reveal.is-visible {
             opacity: 1;
+            animation: none;
+        }
+
+        details[open] > .menu-panel {
             animation: none;
         }
 

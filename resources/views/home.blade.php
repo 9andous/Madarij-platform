@@ -8,18 +8,12 @@
 
     {{-- Hero --}}
     <section class="bg-pattern border-b border-line bg-cream">
-        <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 lg:grid-cols-[1.2fr_1fr] lg:py-20">
-            <div>
+        <div class="mx-auto max-w-7xl px-5 py-14 lg:py-20">
+            <div class="max-w-3xl">
                 <p class="text-sm font-medium text-gold">{{ $m['organization']['presidency'] }}</p>
                 <p class="mt-1 text-sm text-muted">{{ $m['organization']['agency'] }} · {{ $m['organization']['library'] }}</p>
                 <h1 class="mt-6 text-3xl leading-snug font-bold sm:text-4xl">{{ $m['title'] }}</h1>
                 <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink">{{ $m['tagline'] }}</p>
-
-                <ul class="mt-6 flex flex-wrap gap-2 text-sm" aria-label="مزايا مختصرة">
-                    <li class="rounded-full border border-line bg-white px-4 py-1.5 text-brand">خمس مراحل</li>
-                    <li class="rounded-full border border-line bg-white px-4 py-1.5 text-brand">عن بُعد عبر منصة مدارج</li>
-                    <li class="rounded-full border border-line bg-white px-4 py-1.5 text-brand">مجاني بالكامل</li>
-                </ul>
 
                 @php($tz = 'Asia/Riyadh')
                 <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -46,12 +40,6 @@
                             التقديم مدته {{ $m['application']['duration_label'] }}، ويُعلن موعد فتحه هنا قريباً.
                     @endswitch
                 </p>
-            </div>
-
-            <div class="flex justify-center">
-                <div class="flex aspect-square w-72 items-center justify-center rounded-full border-4 border-gold-bright/40 bg-white shadow-sm ring-8 ring-white/60 sm:w-96">
-                    <img src="{{ asset('images/madarij-logo.png') }}" alt="شعار برنامج مدارج لإعداد الباحثات" width="360" height="271" class="w-52 sm:w-72">
-                </div>
             </div>
         </div>
     </section>
