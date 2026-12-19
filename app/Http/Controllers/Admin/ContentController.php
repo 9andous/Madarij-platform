@@ -50,7 +50,7 @@ class ContentController extends Controller
 
     public function uploadGuide(Request $request): RedirectResponse
     {
-        $cohort = Cohort::current() ?? abort(404);
+        $cohort = Cohort::currentOrRedirect();
         $request->validate(['guide' => ['required', 'file', 'max:51200', 'mimes:pdf']]);
 
         if ($cohort->guide_path) {

@@ -85,6 +85,7 @@
 
     {{-- Sections --}}
     <div class="mx-auto max-w-6xl space-y-12 px-5 py-12">
+        <x-flash />
         @foreach ($groups as $group)
             <section aria-labelledby="group-{{ $loop->index }}">
                 <div class="flex items-center gap-4">

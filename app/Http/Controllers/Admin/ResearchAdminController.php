@@ -174,7 +174,7 @@ class ResearchAdminController extends Controller
 
     private function cohort(): Cohort
     {
-        return Cohort::current() ?? abort(404);
+        return Cohort::currentOrRedirect();
     }
 
     /**

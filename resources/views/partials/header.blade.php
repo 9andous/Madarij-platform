@@ -7,45 +7,53 @@
         'conditions' => 'شروط التقديم',
         'faq' => 'الأسئلة الشائعة',
     ];
+    $org = config('madarij.organization');
 @endphp
-<header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
-        <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-3">
-            <img src="{{ asset('images/madarij-mark.png') }}" alt="شعار مدارج" width="75" height="56" class="h-11 w-auto sm:h-14">
-            <span class="hidden border-s border-line ps-4 leading-tight md:block">
-                <span class="block font-display text-xl font-bold text-brand">{{ config('madarij.title') }}</span>
-                <span class="mt-1 block text-sm text-muted">{{ config('madarij.organization.presidency') }}</span>
+{{-- Top bar: who runs the program. --}}
+<div class="bg-brand-deep text-[13px] text-[#d9e3df]">
+    <div class="wrap flex min-h-[38px] items-center justify-between gap-4 py-1.5">
+        <p>{{ $org['presidency'] }}</p>
+        <p class="hidden items-center gap-2.5 lg:flex">
+            {{ $org['agency'] }}
+            <span class="size-[5px] rotate-45 bg-gold-bright" aria-hidden="true"></span>
+            <b class="font-medium text-gold-bright">{{ $org['library'] }}</b>
+        </p>
+    </div>
+</div>
+
+<header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
+    <div class="wrap flex h-[72px] items-center justify-between gap-5 sm:h-[84px]">
+        <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-4">
+            <img src="{{ asset('images/madarij-mark.png') }}" alt="شعار مدارج" width="180" height="135" class="h-11 w-auto sm:h-[52px]">
+            <span class="hidden border-s border-line ps-4 leading-snug sm:block">
+                <span class="block font-display text-lg font-bold text-brand">{{ config('madarij.title') }}</span>
             </span>
-            <span class="sr-only md:hidden">{{ config('madarij.title') }}</span>
+            <span class="sr-only sm:hidden">{{ config('madarij.title') }}</span>
         </a>
 
-        <nav aria-label="أقسام الصفحة" class="hidden xl:block">
-            <ul class="flex items-center gap-0.5 text-base text-muted">
+        <nav aria-label="أقسام الصفحة" class="hidden min-[1320px]:block">
+            <ul class="flex items-center gap-0.5 text-[14.5px] text-muted">
                 @foreach ($sections as $id => $label)
-                    <li><a href="{{ route('home') }}#{{ $id }}" class="nav-link block rounded-lg px-3 py-2.5 hover:text-brand">{{ $label }}</a></li>
+                    <li><a href="{{ route('home') }}#{{ $id }}" class="nav-link block rounded-lg px-3 py-2 whitespace-nowrap hover:text-brand">{{ $label }}</a></li>
                 @endforeach
             </ul>
         </nav>
 
-        @php
-            // Compact on phones so the row never wraps; full size from sm up.
-            $account = 'inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-white focus-visible:bg-brand focus-visible:text-white sm:min-h-12 sm:px-5 sm:text-base';
-        @endphp
         <div class="flex items-center gap-1.5 sm:gap-2">
             @auth
-                <a href="{{ route('dashboard') }}" class="{{ $account }}">صفحتي</a>
+                <a href="{{ route('dashboard') }}" class="lbtn lbtn-ghost min-h-11 px-3 text-sm sm:min-h-12 sm:px-5 sm:text-[15px]">صفحتي</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="{{ $account }}">خروج</button>
+                    <button type="submit" class="lbtn lbtn-ghost min-h-11 cursor-pointer px-3 text-sm sm:min-h-12 sm:px-5 sm:text-[15px]">خروج</button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="{{ $account }}">دخول</a>
-                <a href="{{ route('apply') }}" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-2 sm:min-h-12 sm:px-6 sm:text-base">سجّلي الآن</a>
+                <a href="{{ route('login') }}" class="lbtn lbtn-ghost min-h-11 px-3 text-sm sm:min-h-12 sm:px-5 sm:text-[15px]">دخول</a>
+                <a href="{{ route('apply') }}" class="lbtn lbtn-primary min-h-11 px-4 text-sm sm:min-h-12 sm:px-6 sm:text-[15px]">سجّلي الآن</a>
             @endauth
 
             {{-- Section menu for narrow screens; <details> needs no JavaScript. --}}
-            <details class="group relative xl:hidden" data-menu>
-                <summary class="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-xl border border-line text-brand transition-colors hover:border-brand hover:bg-brand hover:text-white group-open:border-brand group-open:bg-brand group-open:text-white sm:min-h-12 sm:min-w-12" aria-label="أقسام الصفحة">
+            <details class="group relative min-[1320px]:hidden" data-menu>
+                <summary class="inline-flex min-h-11 min-w-11 sm:min-h-12 sm:min-w-12 cursor-pointer list-none items-center justify-center rounded-xl border border-line text-brand transition-colors hover:border-brand hover:bg-brand hover:text-white group-open:border-brand group-open:bg-brand group-open:text-white" aria-label="أقسام الصفحة">
                     <svg class="size-5 group-open:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                     <svg class="hidden size-5 group-open:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </summary>
@@ -66,7 +74,6 @@
                         <span class="inline-flex shrink-0 rounded-xl bg-white p-2">
                             <img src="{{ asset('images/madarij-mark.png') }}" alt="" width="56" height="42" class="h-9 w-auto">
                         </span>
-                        <span class="text-sm leading-snug font-semibold text-white/90">{{ config('madarij.title') }}</span>
                     </div>
                 </nav>
             </details>

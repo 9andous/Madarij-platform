@@ -14,7 +14,6 @@
                 <ul class="mt-3 list-disc space-y-2 ps-5 leading-relaxed">
                     <li>نستخدم بياناتكِ لأغراض برنامج «مدارج» وحدها.</li>
                     <li>لا نبيعها، ولا نشاركها مع جهة خارج البرنامج إلا بإلزام نظامي.</li>
-                    <li>نحميها: رقم الهوية ورقما الجوال مشفّرة، ولا يطّلع على طلبكِ إلا لجنة الفرز وإدارة البرنامج.</li>
                 </ul>
                 <label class="mt-4 flex min-h-11 cursor-pointer items-start gap-3">
                     <input type="checkbox" name="pledge_data" value="1" @checked(old('pledge_data')) @error('pledge_data') aria-invalid="true" aria-describedby="pledge_data-error" @enderror class="mt-1 size-5 shrink-0 accent-brand">

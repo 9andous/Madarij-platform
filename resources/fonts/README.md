@@ -1,6 +1,6 @@
 # الخطوط المستضافة ذاتياً
 
-- Alexandria وIBM Plex Sans Arabic بصيغة woff2، المجموعتان العربية واللاتينية فقط.
-- المصدر: حزم Fontsource الإصدار 5.3.0 (@fontsource/alexandria و@fontsource/ibm-plex-sans-arabic)، منسوخة ملفاتٍ لا اعتمادية.
-- الترخيص: SIL Open Font License 1.1، ونصه في OFL.txt بجانب كل خط.
+- Cairo بصيغة woff، ملف متغير واحد للأوزان من 400 إلى 700، والمجموعتان العربية واللاتينية فقط.
+- المصدر: مستودع Google Fonts الرسمي (github.com/google/fonts، المجلد ofl/cairo)، قُصّ بأداة fontTools إلى المحارف العربية واللاتينية وثُبّت محور الميل على 0.
+- الترخيص: SIL Open Font License 1.1، ونصه في cairo/OFL.txt.
 - لا يُحمَّل أي خط من خادم خارجي (دليل الأمن وtech-stack.md).

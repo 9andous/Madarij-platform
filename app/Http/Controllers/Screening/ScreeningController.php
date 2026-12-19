@@ -160,7 +160,7 @@ class ScreeningController extends Controller
 
     private function cohort(): Cohort
     {
-        return Cohort::current() ?? abort(404);
+        return Cohort::currentOrRedirect();
     }
 
     private function ensureInCohort(Application $application): void

@@ -25,7 +25,7 @@ class WithdrawalController extends Controller
 {
     public function store(Request $request, Application $application): RedirectResponse
     {
-        $cohort = Cohort::current() ?? abort(404);
+        $cohort = Cohort::currentOrRedirect();
         abort_unless($application->cohort_id === $cohort->id && $application->selection === Application::SELECTION_TRAINEE, 404);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
 

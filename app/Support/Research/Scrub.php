@@ -2,6 +2,7 @@
 
 namespace App\Support\Research;
 
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
 use Throwable;
@@ -60,16 +61,10 @@ final class Scrub
             return null;
         }
 
-        $out = $path.'.clean';
+        $out = $path.'.clean.pdf';
         // A new file built from the pages alone: no document information, no
         // catalog metadata (works with qpdf 11 and later).
-        try {
-            $run = Process::timeout(60)->run([self::qpdf(), '--empty', '--pages', $path, '--', $out]);
-            $ok = in_array($run->exitCode(), [0, 3], true); // 3: warnings, usable file
-        } catch (Throwable) {
-            $ok = false;
-        }
-        if (! $ok || ! is_file($out)) {
+        if (! self::runQpdf($path, $out, fn (string $in) => ['--empty', '--pages', $in, '--', $out])) {
             @unlink($out);
 
             return 'تعذّر تجهيز الملف للتحكيم. احفظيه PDF من جديد ثم ارفعيه.';
@@ -108,8 +103,7 @@ final class Scrub
 
         $tmp = $path.'.qdf';
         try {
-            $run = Process::timeout(60)->run([self::qpdf(), '--qdf', '--normalize-content=n', '--object-streams=disable', '--stream-data=preserve', '--', $path, $tmp]);
-            if (! in_array($run->exitCode(), [0, 3], true) || ! is_file($tmp)) {
+            if (! self::runQpdf($path, $tmp, fn (string $in) => ['--qdf', '--normalize-content=n', '--object-streams=disable', '--stream-data=preserve', '--', $in, $tmp])) {
                 return null;
             }
             $size = (int) filesize($tmp);
@@ -123,6 +117,30 @@ final class Scrub
             return null;
         } finally {
             @unlink($tmp);
+        }
+    }
+
+    /**
+     * Runs qpdf on a copy named *.pdf: Ubuntu's AppArmor profile for qpdf only
+     * opens .pdf, .qdf and .json files, and PHP uploads have no extension.
+     * The output path must end in one of those too.
+     *
+     * @param  Closure(string): list<string>  $args  qpdf arguments, given the input path
+     */
+    private static function runQpdf(string $path, string $out, Closure $args): bool
+    {
+        $in = $path.'.in.pdf';
+        try {
+            if (! copy($path, $in)) {
+                return false;
+            }
+            $run = Process::timeout(60)->run([self::qpdf(), ...$args($in)]);
+
+            return in_array($run->exitCode(), [0, 3], true) && is_file($out); // 3: warnings, usable file
+        } catch (Throwable) {
+            return false;
+        } finally {
+            @unlink($in);
         }
     }
 

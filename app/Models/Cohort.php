@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\CohortFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 
 #[Fillable(['name', 'hijri_year', 'application_opens_at', 'application_closes_at', 'application_cap', 'test_closes_at'])]
@@ -33,6 +35,22 @@ class Cohort extends Model
     public static function current(): ?self
     {
         return static::query()->where('is_current', true)->latest('id')->first();
+    }
+
+    /**
+     * The current cohort for a team page. Without one, the page cannot work:
+     * admins go to the cohort settings to create it, others to their home,
+     * each with a message, instead of a bare "not found".
+     */
+    public static function currentOrRedirect(): self
+    {
+        $admin = auth()->user()?->role === Role::Admin;
+
+        return static::current() ?? throw new HttpResponseException(
+            redirect()->route($admin ? 'admin.cohort' : 'dashboard')->with('status', $admin
+                ? 'لا توجد دفعة حالية بعد. أنشئي الدفعة هنا أولاً، ثم تعمل بقية الأقسام.'
+                : 'لا توجد دفعة حالية بعد. يُتاح هذا القسم بعد أن تنشئ الإدارة الدفعة.')
+        );
     }
 
     /**
